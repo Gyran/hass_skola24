@@ -8,6 +8,9 @@
     "@Gyran"
   ],
   "config_flow": true,
+  "connectivity": [
+    "cloud"
+  ],
   "documentation": "https://github.com/Gyran/hass_skola24",
   "integration_type": "service",
   "iot_class": "cloud_polling",

@@ -3,14 +3,9 @@ name = "skola24"
 version = "0.2.0"
 description = "Skola24 parent client, Home Assistant integration, and stdio MCP"
 requires-python = ">=3.12"
+# Only for the stdio MCP server (server.py, bin/mcp). The integration itself does not
+# depend on mcp; tests and HA use requirements_test.txt / requirements_dev.txt.
 dependencies = [
   "httpx>=0.28",
   "mcp>=1.9",
 ]
-
-[project.optional-dependencies]
-dev = ["pytest>=8"]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["."]
