@@ -257,7 +257,7 @@ class Skola24Client:
 def _read_cookies(path: Path) -> list[dict[str, str]]:
     try:
         raw = json.loads(path.read_text())
-    except OSError, json.JSONDecodeError:
+    except (OSError, json.JSONDecodeError):
         return []
     if not isinstance(raw, list):
         return []

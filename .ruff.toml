@@ -1,6 +1,8 @@
 # Based on https://github.com/home-assistant/core/blob/dev/pyproject.toml
 extend-exclude = ["docs"]  # idea notes with code sketches, not source
-target-version = "py314"
+# py312, not py314: server.py and the client run under bin/mcp on Python >=3.12, and
+# the py314 formatter would write `except A, B:` which is a SyntaxError before 3.14.
+target-version = "py312"
 
 [lint]
 select = ["ALL"]
