@@ -29,13 +29,13 @@ def looks_like_login_page(page: str) -> bool:
 
 
 def looks_like_login_url(url: str) -> bool:
-    return re.search(r"login\.aspx|/authentication/login", url, re.I) is not None
+    return re.search(r"login\.aspx|/authentication/login", url, re.IGNORECASE) is not None
 
 
 def parse_form_fields(page: str, host: str) -> dict[str, str]:
     fields = _parse_inputs(page)
-    for block in re.finditer(r"<select\b([^>]*)>([\s\S]*?)</select>", page, re.I):
-        name_match = re.search(r'name\s*=\s*"([^"]+)"', block.group(1), re.I)
+    for block in re.finditer(r"<select\b([^>]*)>([\s\S]*?)</select>", page, re.IGNORECASE):
+        name_match = re.search(r'name\s*=\s*"([^"]+)"', block.group(1), re.IGNORECASE)
         if not name_match:
             continue
         name = name_match.group(1)
@@ -43,11 +43,11 @@ def parse_form_fields(page: str, host: str) -> dict[str, str]:
         selected = re.search(
             r'<option\b[^>]*selected(?:\s*=\s*(?:"selected"|\'selected\'|selected))[^>]*value\s*=\s*"([^"]*)"',
             body,
-            re.I,
+            re.IGNORECASE,
         ) or re.search(
             r'<option\b[^>]*value\s*=\s*"([^"]*)"[^>]*selected',
             body,
-            re.I,
+            re.IGNORECASE,
         )
         if selected:
             fields[name] = html.unescape(selected.group(1))
@@ -55,7 +55,7 @@ def parse_form_fields(page: str, host: str) -> dict[str, str]:
         for opt in re.finditer(
             r'<option\b[^>]*value\s*=\s*"([^"]*)"[^>]*>([\s\S]*?)</option>',
             body,
-            re.I,
+            re.IGNORECASE,
         ):
             if html.unescape(opt.group(2)).strip() == host:
                 fields[name] = html.unescape(opt.group(1))
@@ -91,7 +91,7 @@ def session_dead(
     if parsed and parsed.get("needSessionRefresh"):
         return True
     err = "" if not parsed or parsed.get("error") is None else str(parsed["error"])
-    if re.search(r"session|unauthorized|not logged|inlogg", err, re.I):
+    if re.search(r"session|unauthorized|not logged|inlogg", err, re.IGNORECASE):
         return True
     if parsed and payload_looks_logged_out(parsed.get("data")):
         return True
@@ -100,7 +100,7 @@ def session_dead(
 
 def _parse_inputs(page: str) -> dict[str, str]:
     inputs: dict[str, str] = {}
-    for tag in re.finditer(r"<input\b[^>]*>", page, re.I):
+    for tag in re.finditer(r"<input\b[^>]*>", page, re.IGNORECASE):
         attrs: dict[str, str] = {}
         for match in re.finditer(r'([a-zA-Z:_-]+)\s*=\s*"([^"]*)"', tag.group(0)):
             attrs[match.group(1).lower()] = match.group(2)

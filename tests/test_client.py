@@ -26,7 +26,10 @@ def _transport(password: str = "pw", api=None):
                 return httpx.Response(200, text=LOGIN_PAGE)
             return httpx.Response(
                 302,
-                headers={"location": "https://web.skola24.se/", "set-cookie": "s=1; Path=/"},
+                headers={
+                    "location": "https://web.skola24.se/",
+                    "set-cookie": "s=1; Path=/",
+                },
             )
         if request.url.path == "/":
             return httpx.Response(200, text="portal")

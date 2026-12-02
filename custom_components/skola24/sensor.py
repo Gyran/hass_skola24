@@ -75,7 +75,11 @@ class TimesSensor(_ChildSensor):
         day = self._day()
         if day is None:
             return None
-        spans = day.ordinary_times if self._kind == "ordinary_times" else day.exception_times
+        spans = (
+            day.ordinary_times
+            if self._kind == "ordinary_times"
+            else day.exception_times
+        )
         return _format_spans(spans)
 
 
@@ -91,9 +95,7 @@ class LessonSensor(_ChildSensor):
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
-        self.async_on_remove(
-            async_track_time_change(self.hass, self._tick, second=0)
-        )
+        self.async_on_remove(async_track_time_change(self.hass, self._tick, second=0))
 
     @callback
     def _tick(self, _now) -> None:

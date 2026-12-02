@@ -1,4 +1,5 @@
-"""HTTP session with a cookie jar on disk.
+"""
+HTTP session with a cookie jar on disk.
 
 File I/O goes through run_io so Home Assistant can push it to an executor.
 """
@@ -19,9 +20,9 @@ from .auth import (
     ApiError,
     AuthError,
     Credentials,
+    login_url,
     looks_like_login_page,
     looks_like_login_url,
-    login_url,
     parse_form_fields,
     session_dead,
 )
@@ -47,7 +48,8 @@ class HttpResult:
 
 
 class Skola24Client:
-    """One logged-in parent. Calls are serialized on a lock.
+    """
+    One logged-in parent. Calls are serialized on a lock.
 
     session_file None keeps cookies in memory only. The jar is read on the
     first session and written when a session ends with changed cookies.
@@ -191,7 +193,10 @@ class Skola24Client:
                 referer=referer,
             )
             parsed = _parse_envelope(result.text)
-            if session_dead(result.status, result.text, result.url, parsed) and not retried:
+            if (
+                session_dead(result.status, result.text, result.url, parsed)
+                and not retried
+            ):
                 retried = True
                 await self.login()
                 return await attempt()
@@ -206,7 +211,9 @@ class Skola24Client:
             failed = [
                 item
                 for item in parsed.get("validation") or []
-                if isinstance(item, dict) and item.get("isValid") is False and item.get("message")
+                if isinstance(item, dict)
+                and item.get("isValid") is False
+                and item.get("message")
             ]
             if failed:
                 raise ApiError("; ".join(str(item["message"]) for item in failed))
@@ -220,7 +227,10 @@ class Skola24Client:
         if self.session_file is not None:
             for item in await self._run_io(_read_cookies, self.session_file):
                 self._http.cookies.set(
-                    item["name"], item["value"], domain=item["domain"], path=item["path"]
+                    item["name"],
+                    item["value"],
+                    domain=item["domain"],
+                    path=item["path"],
                 )
         self._saved = self._snapshot()
         self._loaded = True
@@ -247,7 +257,7 @@ class Skola24Client:
 def _read_cookies(path: Path) -> list[dict[str, str]]:
     try:
         raw = json.loads(path.read_text())
-    except (OSError, json.JSONDecodeError):
+    except OSError, json.JSONDecodeError:
         return []
     if not isinstance(raw, list):
         return []

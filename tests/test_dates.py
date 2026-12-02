@@ -3,7 +3,11 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from custom_components.skola24.dates import assert_ymd, iso_week_from_ymd, today_stockholm
+from custom_components.skola24.dates import (
+    assert_ymd,
+    iso_week_from_ymd,
+    today_stockholm,
+)
 
 
 def test_iso_week_thursday_in_january():

@@ -17,7 +17,8 @@ _MAX_STATE = 255
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities) -> None:
     coordinator: Skola24Coordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
-        MessageText(coordinator, guid, day.name) for guid, day in coordinator.data.items()
+        MessageText(coordinator, guid, day.name)
+        for guid, day in coordinator.data.items()
     )
 
 
@@ -45,7 +46,11 @@ class MessageText(ChildEntity, TextEntity):
     async def async_set_value(self, value: str) -> None:
         """Setting the value replaces whatever note the day has."""
         try:
-            await set_temporary_change_message(self.coordinator.client, self._guid, value)
+            await set_temporary_change_message(
+                self.coordinator.client, self._guid, value
+            )
         except Exception as err:
-            raise HomeAssistantError(f"Skola24 did not save the message: {err}") from err
+            raise HomeAssistantError(
+                f"Skola24 did not save the message: {err}"
+            ) from err
         await self.coordinator.async_request_refresh()
