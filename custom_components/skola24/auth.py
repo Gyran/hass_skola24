@@ -29,12 +29,16 @@ def looks_like_login_page(page: str) -> bool:
 
 
 def looks_like_login_url(url: str) -> bool:
-    return re.search(r"login\.aspx|/authentication/login", url, re.IGNORECASE) is not None
+    return (
+        re.search(r"login\.aspx|/authentication/login", url, re.IGNORECASE) is not None
+    )
 
 
 def parse_form_fields(page: str, host: str) -> dict[str, str]:
     fields = _parse_inputs(page)
-    for block in re.finditer(r"<select\b([^>]*)>([\s\S]*?)</select>", page, re.IGNORECASE):
+    for block in re.finditer(
+        r"<select\b([^>]*)>([\s\S]*?)</select>", page, re.IGNORECASE
+    ):
         name_match = re.search(r'name\s*=\s*"([^"]+)"', block.group(1), re.IGNORECASE)
         if not name_match:
             continue
