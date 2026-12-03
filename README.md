@@ -1,6 +1,6 @@
 # Skola24
 
-Vårdnadshavare mot Skola24. Kräver Home Assistant 2026.11.1.
+Vårdnadshavare mot Skola24. Kräver Home Assistant 2026.11.2.
 
 `custom_components/skola24/` är det Marketplace installerar. En device per barn. Meddelandet är en `text`-entitet: skriver du i den sparas det som dagens lapp i Skola24, och tomt rensar den. Sensorer: ordinarie tider, undantagstider och pågående lektion (hela dagens schema ligger i attributet `timetable`). En diagnostikknapp hämtar nytt direkt. Inget standardmeddelande i integrationen. Automationen skickar texten via `text.set_value`.
 
