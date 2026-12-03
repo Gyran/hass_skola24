@@ -1,5 +1,9 @@
 """Skola24 endpoints and headers."""
 
+from logging import Logger, getLogger
+
+LOGGER: Logger = getLogger(__package__)
+
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
@@ -17,3 +21,4 @@ VIEWER_URL = "https://web.skola24.se/portal/start/timetable/timetable-viewer"
 DEFAULT_HOST = "gavle.skola24.se"
 
 DOMAIN = "skola24"
+MANUFACTURER = "Skola24"

@@ -5,11 +5,21 @@ from __future__ import annotations
 import json
 import logging
 import os
+import sys
 from dataclasses import asdict
 from pathlib import Path
+from types import ModuleType
 
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
+
+ROOT = Path(__file__).resolve().parent
+
+# The integration's __init__ imports Home Assistant, which this server's environment
+# does not have. Registering the package by path loads only the client modules.
+_package = ModuleType("custom_components.skola24")
+_package.__path__ = [str(ROOT / "custom_components" / "skola24")]
+sys.modules[_package.__name__] = _package
 
 from mcp.server.mcpserver import MCPServer
 
@@ -23,7 +33,6 @@ from custom_components.skola24.auth import Credentials
 from custom_components.skola24.client import Skola24Client
 from custom_components.skola24.const import DEFAULT_HOST
 
-ROOT = Path(__file__).resolve().parent
 INSTRUCTIONS = (
     "Skola24 is the Swedish school platform used by Gävle kommun (gavle.skola24.se). "
     "This MCP logs in as a vårdnadshavare. "

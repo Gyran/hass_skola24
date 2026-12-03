@@ -4,7 +4,12 @@ import json
 import httpx
 import pytest
 
-from custom_components.skola24.auth import ApiError, AuthError, Credentials
+from custom_components.skola24.auth import (
+    Credentials,
+    Skola24ApiClientAuthenticationError,
+    Skola24ApiClientCommunicationError,
+    Skola24ApiClientError,
+)
 from custom_components.skola24.client import Skola24Client
 
 PW = "pw"
@@ -109,7 +114,7 @@ def test_wrong_password_is_auth_error(tmp_path):
         async with client.session():
             await client.authed_api("/x", None, scope="s", referer="r")
 
-    with pytest.raises(AuthError):
+    with pytest.raises(Skola24ApiClientAuthenticationError):
         asyncio.run(go())
 
 
@@ -123,5 +128,19 @@ def test_api_failure_is_not_auth_error(tmp_path):
         async with client.session():
             await client.authed_api("/x", None, scope="s", referer="r")
 
-    with pytest.raises(ApiError):
+    with pytest.raises(Skola24ApiClientError):
+        asyncio.run(go())
+
+
+def test_transport_failure_is_communication_error(tmp_path):
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("down", request=request)
+
+    client = _client(tmp_path, httpx.MockTransport(handler))
+
+    async def go():
+        async with client.session():
+            await client.authed_api("/x", None, scope="s", referer="r")
+
+    with pytest.raises(Skola24ApiClientCommunicationError):
         asyncio.run(go())

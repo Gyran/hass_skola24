@@ -16,9 +16,10 @@ from typing import TYPE_CHECKING, Any
 import httpx
 
 from .auth import (
-    ApiError,
-    AuthError,
     Credentials,
+    Skola24ApiClientAuthenticationError,
+    Skola24ApiClientCommunicationError,
+    Skola24ApiClientError,
     login_url,
     looks_like_login_page,
     looks_like_login_url,
@@ -109,8 +110,7 @@ class Skola24Client:
             "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             **(headers or {}),
         }
-        response = await self._http.get(url, headers=extra)
-        return HttpResult(str(response.url), response.status_code, response.text)
+        return await self._send("GET", url, headers=extra)
 
     async def post(
         self,
@@ -119,8 +119,7 @@ class Skola24Client:
         headers: dict[str, str] | None = None,
     ) -> HttpResult:
         """POST a form."""
-        response = await self._http.post(url, data=body, headers=headers)
-        return HttpResult(str(response.url), response.status_code, response.text)
+        return await self._send("POST", url, data=body, headers=headers)
 
     async def json_post(
         self,
@@ -132,7 +131,8 @@ class Skola24Client:
     ) -> HttpResult:
         """POST JSON the way the portal's own scripts do."""
         raw = "null" if body is None else json.dumps(body)
-        response = await self._http.post(
+        return await self._send(
+            "POST",
             url,
             content=raw.encode(),
             headers={
@@ -144,6 +144,14 @@ class Skola24Client:
                 "origin": "https://web.skola24.se",
             },
         )
+
+    async def _send(self, method: str, url: str, **kwargs: Any) -> HttpResult:
+        try:
+            response = await self._http.request(method, url, **kwargs)
+        except httpx.HTTPError as err:
+            raise Skola24ApiClientCommunicationError(
+                f"Skola24 request failed: {str(err) or type(err).__name__}"
+            ) from err
         return HttpResult(str(response.url), response.status_code, response.text)
 
     async def login(self) -> None:
@@ -153,15 +161,15 @@ class Skola24Client:
         start = login_url(host)
         page = await self.get(start)
         if not looks_like_login_page(page.text):
-            raise ApiError("Skola24 login page missing username field")
+            raise Skola24ApiClientError("Skola24 login page missing username field")
         fields = parse_form_fields(page.text, host)
         username_field = _field(fields, "usernametb")
         password_field = _field(fields, "pwdtb")
         button_field = _field(fields, "loginbutton")
         if not username_field or not password_field or not button_field:
-            raise ApiError("Skola24 login form fields missing")
+            raise Skola24ApiClientError("Skola24 login form fields missing")
         if not any(key.lower() == "domaindropdown" for key in fields):
-            raise ApiError("Skola24 login form missing DomainDropDown")
+            raise Skola24ApiClientError("Skola24 login form missing DomainDropDown")
         fields[username_field] = self.credentials.username
         fields[password_field] = self.credentials.password
         if not fields.get(button_field):
@@ -182,7 +190,9 @@ class Skola24Client:
             },
         )
         if looks_like_login_page(posted.text):
-            raise AuthError("Login failed. Check USERNAME/PASSWORD")
+            raise Skola24ApiClientAuthenticationError(
+                "Login failed. Check USERNAME/PASSWORD"
+            )
         if "web.skola24.se" not in posted.url:
             portal = await self.get(PORTAL, {"referer": posted.url})
             if (
@@ -190,7 +200,7 @@ class Skola24Client:
                 or looks_like_login_url(portal.url)
                 or "web.skola24.se" not in portal.url
             ):
-                raise ApiError("Login did not reach web.skola24.se")
+                raise Skola24ApiClientError("Login did not reach web.skola24.se")
 
     async def authed_api(
         self, path: str, body: object, *, scope: str, referer: str
@@ -222,13 +232,13 @@ class Skola24Client:
                 await self.login()
                 return await attempt()
             if result.status < 200 or result.status >= 300:
-                raise ApiError(
+                raise Skola24ApiClientError(
                     f"Skola24 API {path} HTTP {result.status}: {result.text[:240]}"
                 )
             if parsed is None:
-                raise ApiError(f"Skola24 API {path} returned non-JSON")
+                raise Skola24ApiClientError(f"Skola24 API {path} returned non-JSON")
             if parsed.get("error"):
-                raise ApiError(str(parsed["error"]))
+                raise Skola24ApiClientError(str(parsed["error"]))
             failed = [
                 item
                 for item in parsed.get("validation") or []
@@ -237,9 +247,11 @@ class Skola24Client:
                 and item.get("message")
             ]
             if failed:
-                raise ApiError("; ".join(str(item["message"]) for item in failed))
+                raise Skola24ApiClientError(
+                    "; ".join(str(item["message"]) for item in failed)
+                )
             if parsed.get("data") is None:
-                raise ApiError(f"Skola24 API {path} returned no data")
+                raise Skola24ApiClientError(f"Skola24 API {path} returned no data")
             return parsed["data"]
 
         return await attempt()

@@ -7,12 +7,20 @@ import re
 from dataclasses import dataclass
 
 
-class AuthError(Exception):
+class Skola24ApiClientError(Exception):
+    """Skola24 answered with something other than the data we asked for."""
+
+
+class Skola24ApiClientAuthenticationError(Skola24ApiClientError):
     """Skola24 rejected the username or password."""
 
 
-class ApiError(Exception):
-    """Skola24 answered with something other than the data we asked for."""
+class Skola24ApiClientCommunicationError(Skola24ApiClientError):
+    """The request never got an answer from Skola24."""
+
+
+class Skola24ApiClientNoChildrenError(Skola24ApiClientError):
+    """The login works but the account has no school or child to show."""
 
 
 @dataclass

@@ -6,6 +6,12 @@ from dataclasses import dataclass, field
 from datetime import date as date_type
 from typing import TYPE_CHECKING
 
+from .auth import (
+    Skola24ApiClientAuthenticationError,
+    Skola24ApiClientCommunicationError,
+    Skola24ApiClientError,
+    Skola24ApiClientNoChildrenError,
+)
 from .const import EXCEPTION_SCOPE, EXCEPTION_URL, TIMETABLE_SCOPE, VIEWER_URL
 from .dates import assert_ymd, iso_week_from_ymd, today_stockholm
 from .students import (
@@ -21,6 +27,13 @@ from .students import (
 
 if TYPE_CHECKING:
     from .client import Skola24Client
+
+__all__ = [
+    "Skola24ApiClientAuthenticationError",
+    "Skola24ApiClientCommunicationError",
+    "Skola24ApiClientError",
+    "Skola24ApiClientNoChildrenError",
+]
 
 WEEKDAYS = ["", "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag"]
 
@@ -204,7 +217,7 @@ async def set_temporary_change_message(
             referer=EXCEPTION_URL,
         )
         if not isinstance(saved, dict) or not saved.get("success"):
-            raise RuntimeError("Skola24 did not confirm save")
+            raise Skola24ApiClientError("Skola24 did not confirm save")
         return SaveResult(
             child=loaded.student.name,
             date=day,
@@ -253,7 +266,9 @@ async def get_timetable(
         ]
         if not people:
             keys = ", ".join(personal.keys()) if isinstance(personal, dict) else ""
-            raise RuntimeError(f"No timetables on this account. data keys: {keys}")
+            raise Skola24ApiClientError(
+                f"No timetables on this account. data keys: {keys}"
+            )
         person = _match_timetable_child(people, child)
 
         years = await client.authed_api(
@@ -265,7 +280,7 @@ async def get_timetable(
         active = years.get("activeSchoolYears") or []
         school_year = active[0].get("guid") if active else None
         if not school_year:
-            raise RuntimeError("No active school year")
+            raise Skola24ApiClientError("No active school year")
 
         key_data = await client.authed_api(
             "/get/timetable/render/key",
@@ -345,7 +360,9 @@ async def _load_students(
     ]
     if not schools:
         keys = ", ".join(preschool.keys()) if isinstance(preschool, dict) else ""
-        raise RuntimeError(f"No preschool/school on this account. data keys: {keys}")
+        raise Skola24ApiClientNoChildrenError(
+            f"No preschool/school on this account. data keys: {keys}"
+        )
     groups = await client.authed_api(
         "/get/groups/per/preschools/with/students",
         {
@@ -368,7 +385,7 @@ async def _load_students(
         _student(item) for item in raw_students if item.get("guid") and item.get("name")
     ]
     if not students:
-        raise RuntimeError("No children found on this account")
+        raise Skola24ApiClientNoChildrenError("No children found on this account")
     return schools, students
 
 
@@ -397,7 +414,7 @@ async def _load_day(
         referer=EXCEPTION_URL,
     )
     if not isinstance(data, dict):
-        raise RuntimeError("Skola24 day payload was not an object")
+        raise Skola24ApiClientError("Skola24 day payload was not an object")
     return data
 
 
