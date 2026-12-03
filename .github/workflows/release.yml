@@ -1,7 +1,7 @@
 name: Release
 
-# A pushed version tag becomes a GitHub release. That is what a custom
-# repository added by hand installs from. bin/release makes the tag.
+# A pushed version tag (X.Y.Z, no "v") becomes a GitHub release. HA Marketplace and HACS
+# show versions from these releases. bin/release makes the tag.
 on:
   push:
     tags:
@@ -22,7 +22,7 @@ jobs:
       TAG: ${{ inputs.tag || github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.TAG }}
       - name: Manifest version must match the tag

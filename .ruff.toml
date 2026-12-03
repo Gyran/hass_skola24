@@ -1,0 +1,43 @@
+# Based on https://github.com/home-assistant/core/blob/dev/pyproject.toml
+extend-exclude = ["docs"]  # idea notes with code sketches, not source
+# py312, not py314: server.py and the client run under bin/mcp on Python >=3.12, and
+# the py314 formatter would write `except A, B:` which is a SyntaxError before 3.14.
+target-version = "py312"
+
+[lint]
+select = ["ALL"]
+ignore = [
+    "ANN401", # typing.Any
+    "D203",   # incompatible with formatter
+    "D212",   # incompatible with formatter
+    "COM812", # incompatible with formatter
+    "ISC001", # incompatible with formatter
+    "CPY001", # LICENSE covers the repo
+    "EM101",  # inline exception messages are fine
+    "EM102",
+    "TRY003",
+    "ARG001", # HA platform async_setup_entry(hass, ...) signature is fixed
+    "PLR2004", # magic values such as HTTP status codes
+    # Backlog, repo-specific: the code predates the standard and fixing these needs
+    # editing signatures, docstrings or logic. Remove entries as the code is cleaned up.
+    "D101", "D102", "D103", "D107", "D401",  # missing/imperative docstrings
+    "ANN",     # missing annotations (HA entry points are deliberately untyped)
+    "E501",    # long lines
+    "PLC0415", # HA imports are deliberately inside setup functions (see __init__.py)
+    "TC001", "TC002", "TC003",  # type-checking imports; moving them risks runtime breakage
+    "DTZ001", "DTZ007",  # school dates are naive local dates
+    "BLE001", "E741", "TRY004", "SIM103", "SIM108", "PERF401", "ARG002", "ARG005",
+]
+
+[lint.flake8-pytest-style]
+fixture-parentheses = false
+
+[lint.pyupgrade]
+keep-runtime-typing = true
+
+[lint.mccabe]
+max-complexity = 25
+
+[lint.per-file-ignores]
+"tests/**" = ["D100", "D103", "INP001", "S101", "SLF001", "ANN001", "ANN201", "ANN202", "S105", "S106", "S107"]
+"server.py" = ["E402", "PLW0603"]  # logging is configured before the mcp import

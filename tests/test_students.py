@@ -9,12 +9,18 @@ from custom_components.skola24.students import (
 
 
 def test_match_exact_case_insensitive():
-    kids = [type("K", (), {"name": "Alva Andersson"})(), type("K", (), {"name": "Elsa Eriksson"})()]
+    kids = [
+        type("K", (), {"name": "Alva Andersson"})(),
+        type("K", (), {"name": "Elsa Eriksson"})(),
+    ]
     assert match_named(kids, "alva andersson").name == "Alva Andersson"
 
 
 def test_match_unique_prefix():
-    kids = [type("K", (), {"name": "Alva Andersson"})(), type("K", (), {"name": "Elsa Eriksson"})()]
+    kids = [
+        type("K", (), {"name": "Alva Andersson"})(),
+        type("K", (), {"name": "Elsa Eriksson"})(),
+    ]
     assert match_named(kids, "Alva").name == "Alva Andersson"
 
 

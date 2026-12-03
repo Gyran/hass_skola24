@@ -1,7 +1,7 @@
 """Poll today's exception for every child."""
 
-from datetime import timedelta
 import logging
+from datetime import timedelta
 from pathlib import Path
 
 import httpx
@@ -23,7 +23,8 @@ _LOGGER = logging.getLogger(__name__)
 def build_client(
     hass: HomeAssistant, credentials: Credentials, session_file: Path | None
 ) -> Skola24Client:
-    """A client with cookie file I/O in the executor.
+    """
+    A client with cookie file I/O in the executor.
 
     The httpx client is ours, not HA's, because it holds this account's cookies
     and is closed on unload. HA warns when its own clients are closed. HA's

@@ -29,18 +29,24 @@ cp .env.example .env
 }
 ```
 
-## Test
+## Utveckling
 
 ```bash
-uv run pytest
+scripts/setup      # .venv-ha med Home Assistant och ruff
+scripts/develop    # kör HA på http://localhost:8123 med integrationen
+scripts/lint       # formaterar och fixar på plats, --check för bara läsning
+scripts/test       # pytest i egen venv (.venv-test)
 ```
+
+`pyproject.toml` och `uv.lock` finns bara för MCP-servern. Integrationen beror inte på `mcp`.
 
 ## Release
 
 ```bash
-bin/release 0.3.0
+bin/release 0.3.0          # branch release-0.3.0, bumpar version, kör test, öppnar PR
+bin/release --tag 0.3.0    # efter merge: taggar main och pushar taggen
 ```
 
-Bumpar versionen i `manifest.json`, `pyproject.toml` och `uv.lock`, kör testerna, committar, taggar och pushar. Workflowen `Release` gör GitHub-releasen av taggen. Det är den ett manuellt tillagt repo installerar från.
+Versionen bumpas i `manifest.json`, `pyproject.toml` och `uv.lock`. Workflowen `Release` gör GitHub-releasen av taggen. Det är den ett manuellt tillagt repo installerar från.
 
 <!-- ha-marketplace:exclude-end -->

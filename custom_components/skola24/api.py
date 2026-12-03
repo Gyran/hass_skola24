@@ -56,7 +56,9 @@ def lessons_on(lessons: list[Lesson], date: str) -> list[Lesson]:
     return [lesson for lesson in lessons if lesson.day == weekday]
 
 
-def current_lesson(lessons: list[Lesson], hhmm: str) -> tuple[Lesson | None, Lesson | None]:
+def current_lesson(
+    lessons: list[Lesson], hhmm: str
+) -> tuple[Lesson | None, Lesson | None]:
     """The lesson running at HH:MM and the next one that starts later."""
     now = next((l for l in lessons if l.start <= hhmm < l.end), None)
     upcoming = next((l for l in lessons if l.start > hhmm), None)
@@ -81,7 +83,7 @@ class ChildDay:
     message: str | None
     exception_times: list[ClockSpan]
     ordinary_times: list[ClockSpan]
-    lessons: list["Lesson"] = field(default_factory=list)
+    lessons: list[Lesson] = field(default_factory=list)
 
 
 @dataclass
@@ -97,13 +99,16 @@ async def list_children(client: Skola24Client) -> list[Child]:
         return [
             Child(
                 name=student.name,
-                school=student.preschool_name or school_for_student(student, schools).name,
+                school=student.preschool_name
+                or school_for_student(student, schools).name,
             )
             for student in students
         ]
 
 
-async def today_overview(client: Skola24Client, date: str | None = None) -> list[ChildDay]:
+async def today_overview(
+    client: Skola24Client, date: str | None = None
+) -> list[ChildDay]:
     day = date or today_stockholm()
     assert_ymd(day)
     async with client.session():
@@ -183,7 +188,9 @@ async def set_temporary_change_message(
             child=loaded.student.name,
             date=day,
             message=text,
-            confirmation="Tillfällig ändring sparad." if text else "Meddelandet rensades.",
+            confirmation="Tillfällig ändring sparad."
+            if text
+            else "Meddelandet rensades.",
         )
 
 
@@ -274,7 +281,9 @@ async def get_timetable(
             lessons.append(
                 Lesson(
                     day=day_number,
-                    weekday=WEEKDAYS[day_number] if 0 < day_number < len(WEEKDAYS) else str(day_number),
+                    weekday=WEEKDAYS[day_number]
+                    if 0 < day_number < len(WEEKDAYS)
+                    else str(day_number),
                     start=str(lesson.get("timeStart") or "")[:5],
                     end=str(lesson.get("timeEnd") or "")[:5],
                     title=texts[0] if texts else "",
@@ -282,7 +291,9 @@ async def get_timetable(
                 )
             )
         lessons.sort(key=lambda item: (item.day, item.start))
-        full_name = f"{person.get('firstName', '')} {person.get('lastName', '')}".strip()
+        full_name = (
+            f"{person.get('firstName', '')} {person.get('lastName', '')}".strip()
+        )
         return Timetable(
             child=full_name,
             school=str(person.get("schoolID") or ""),
@@ -292,7 +303,9 @@ async def get_timetable(
         )
 
 
-async def _load_students(client: Skola24Client, date: str) -> tuple[list[School], list[Student]]:
+async def _load_students(
+    client: Skola24Client, date: str
+) -> tuple[list[School], list[Student]]:
     preschool = await client.authed_api(
         "/get/preschools",
         None,
@@ -327,13 +340,17 @@ async def _load_students(client: Skola24Client, date: str) -> tuple[list[School]
         *(groups.get("privateStudents") or []),
         *(groups.get("staffStudents") or []),
     ]
-    students = [_student(item) for item in raw_students if item.get("guid") and item.get("name")]
+    students = [
+        _student(item) for item in raw_students if item.get("guid") and item.get("name")
+    ]
     if not students:
         raise RuntimeError("No children found on this account")
     return schools, students
 
 
-async def _load_exception_day(client: Skola24Client, child: str, date: str) -> _LoadedDay:
+async def _load_exception_day(
+    client: Skola24Client, child: str, date: str
+) -> _LoadedDay:
     schools, students = await _load_students(client, date)
     student = _match_student(students, child)
     school = school_for_student(student, schools)
@@ -341,7 +358,9 @@ async def _load_exception_day(client: Skola24Client, child: str, date: str) -> _
     return _LoadedDay(student=student, school=school, raw=raw)
 
 
-async def _load_day(client: Skola24Client, student: Student, school: School, date: str) -> dict:
+async def _load_day(
+    client: Skola24Client, student: Student, school: School, date: str
+) -> dict:
     data = await client.authed_api(
         "/get/timetable/day/with/timeframes/day",
         {

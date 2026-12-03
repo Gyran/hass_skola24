@@ -1,0 +1,2 @@
+# Extra runtime deps of the integration only (mirror manifest.json "requirements").
+# HA already ships aiohttp, voluptuous, cryptography etc. Leave empty if none.

@@ -1,4 +1,5 @@
-"""Skola24 parent account. A device per child. The message entity writes the day's note.
+"""
+Skola24 parent account. A device per child. The message entity writes the day's note.
 
 Home Assistant imports stay inside the setup functions so the client modules
 can be imported by the stdio server and the tests.
