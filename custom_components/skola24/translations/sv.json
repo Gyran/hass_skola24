@@ -19,8 +19,10 @@
       }
     },
     "error": {
-      "invalid_auth": "Inloggningen misslyckades. Kontrollera användarnamn och lösenord.",
-      "cannot_connect": "Nådde inte Skola24."
+      "auth": "Inloggningen misslyckades. Kontrollera användarnamn och lösenord.",
+      "connection": "Nådde inte Skola24.",
+      "no_devices": "Inga barn hittades på kontot.",
+      "unknown": "Oväntat fel. Se loggen."
     },
     "abort": {
       "already_configured": "Kontot är redan tillagt.",

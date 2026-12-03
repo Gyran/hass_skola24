@@ -1,30 +1,41 @@
-"""Poll today's exception for every child."""
+"""DataUpdateCoordinator for skola24: today's exception and lessons per child."""
 
-import logging
+from __future__ import annotations
+
 from datetime import timedelta
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import httpx
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util.ssl import get_default_context
 
-from .api import ChildDay, get_timetable, lessons_on, today_overview
-from .auth import AuthError, Credentials
+from .api import (
+    ChildDay,
+    Skola24ApiClientAuthenticationError,
+    Skola24ApiClientError,
+    get_timetable,
+    lessons_on,
+    today_overview,
+)
 from .client import Skola24Client
-from .const import DOMAIN
+from .const import DOMAIN, LOGGER
 from .dates import today_stockholm
 
-_LOGGER = logging.getLogger(__name__)
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from homeassistant.core import HomeAssistant
+
+    from .auth import Credentials
+    from .data import Skola24ConfigEntry
 
 
 def build_client(
     hass: HomeAssistant, credentials: Credentials, session_file: Path | None
 ) -> Skola24Client:
     """
-    A client with cookie file I/O in the executor.
+    Return a client with cookie file I/O in the executor.
 
     The httpx client is ours, not HA's, because it holds this account's cookies
     and is closed on unload. HA warns when its own clients are closed. HA's
@@ -43,32 +54,41 @@ def build_client(
     )
 
 
-class Skola24Coordinator(DataUpdateCoordinator[dict[str, ChildDay]]):
+class Skola24DataUpdateCoordinator(DataUpdateCoordinator[dict[str, ChildDay]]):
+    """Fetch every child's day; key data by student guid."""
+
+    config_entry: Skola24ConfigEntry
+
     def __init__(
-        self, hass: HomeAssistant, entry: ConfigEntry, client: Skola24Client
+        self,
+        hass: HomeAssistant,
+        config_entry: Skola24ConfigEntry,
+        client: Skola24Client,
     ) -> None:
+        """Initialize."""
         super().__init__(
             hass,
-            _LOGGER,
-            config_entry=entry,
+            LOGGER,
+            config_entry=config_entry,
             name=DOMAIN,
             update_interval=timedelta(minutes=30),
         )
         self.client = client
 
     async def _async_update_data(self) -> dict[str, ChildDay]:
+        """Poll today's message and times, then today's lessons."""
         try:
             days = await today_overview(self.client)
-        except AuthError as err:
+        except Skola24ApiClientAuthenticationError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
-        except Exception as err:
+        except Skola24ApiClientError as err:
             raise UpdateFailed(str(err)) from err
         today = today_stockholm()
         for day in days:
-            # The schedule is a bonus. A failure here must not hide the rest.
             try:
                 week = await get_timetable(self.client, child=day.name, date=today)
                 day.lessons = lessons_on(week.lessons, today)
-            except Exception as err:
-                _LOGGER.debug("No timetable for %s: %s", day.name, err)
+            except Exception as err:  # noqa: BLE001
+                # The schedule is a bonus. No failure here may hide the rest.
+                LOGGER.debug("No timetable for %s: %s", day.name, err)
         return {day.guid: day for day in days}

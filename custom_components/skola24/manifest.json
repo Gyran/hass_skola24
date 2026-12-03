@@ -5,7 +5,7 @@
     "productivity_information.calendars_todos"
   ],
   "codeowners": [
-    "@Gyran"
+    "@gyran"
   ],
   "config_flow": true,
   "connectivity": [

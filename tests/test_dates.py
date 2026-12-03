@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -6,6 +6,7 @@ import pytest
 from custom_components.skola24.dates import (
     assert_ymd,
     iso_week_from_ymd,
+    service_date,
     today_stockholm,
 )
 
@@ -28,10 +29,6 @@ def test_assert_ymd_rejects_slashes():
 
 
 def test_service_date_defaults_and_accepts_a_day():
-    from datetime import date
-
-    from custom_components.skola24.dates import service_date
-
     assert service_date(None) is None
     assert service_date("") is None
     assert service_date("2026-11-16") == "2026-11-16"

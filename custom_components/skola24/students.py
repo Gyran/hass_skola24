@@ -1,16 +1,26 @@
 """Child matching and timetable shapes."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 @dataclass
 class School:
+    """A school or preschool on the account."""
+
     guid: str
     name: str
 
 
 @dataclass
 class Student:
+    """A child as the exception pages list it."""
+
     guid: str
     name: str
     preschool_unit_guid: str
@@ -19,24 +29,36 @@ class Student:
 
 @dataclass
 class Child:
+    """A child's name and school, for listings."""
+
     name: str
     school: str
 
 
 @dataclass(frozen=True)
 class ClockSpan:
+    """A stay from HH:MM to HH:MM."""
+
     start: str
     end: str
 
 
 @dataclass
 class DayTime:
+    """One start and stop as Skola24 sends it."""
+
     start: str | None
     stop: str | None
     number: int | None = None
 
 
-def match_child[T](students: list[T], query: str, name_of) -> T:
+def match_child[T](students: list[T], query: str, name_of: Callable[[T], str]) -> T:
+    """
+    Return the one child the query names.
+
+    Tries an exact name, then a prefix, then a substring, ignoring case.
+    Raises ValueError when nothing or more than one child matches.
+    """
     needle = query.strip().lower()
     exact = [s for s in students if name_of(s).lower() == needle]
     if len(exact) == 1:
@@ -54,10 +76,12 @@ def match_child[T](students: list[T], query: str, name_of) -> T:
 
 
 def match_named[T](students: list[T], query: str) -> T:
+    """Match a query against objects that have a name attribute."""
     return match_child(students, query, lambda s: s.name)
 
 
 def school_for_student(student: Student, schools: list[School]) -> School:
+    """Return the student's school, or the first one when none matches."""
     if len(schools) == 1:
         return schools[0]
     for school in schools:
@@ -67,8 +91,9 @@ def school_for_student(student: Student, schools: list[School]) -> School:
 
 
 def clock_spans(times: list[DayTime] | None) -> list[ClockSpan]:
-    spans: list[ClockSpan] = []
-    for item in times or []:
-        if item.start and item.stop:
-            spans.append(ClockSpan(item.start[:5], item.stop[:5]))
-    return spans
+    """Return the complete start and stop pairs as HH:MM spans."""
+    return [
+        ClockSpan(item.start[:5], item.stop[:5])
+        for item in times or []
+        if item.start and item.stop
+    ]

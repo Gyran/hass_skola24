@@ -19,8 +19,10 @@
       }
     },
     "error": {
-      "invalid_auth": "Login failed. Check username and password.",
-      "cannot_connect": "Could not reach Skola24."
+      "auth": "Login failed. Check username and password.",
+      "connection": "Could not reach Skola24.",
+      "no_devices": "No children found on this account.",
+      "unknown": "Unexpected error. Check the logs."
     },
     "abort": {
       "already_configured": "Account is already configured.",
