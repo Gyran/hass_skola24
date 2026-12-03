@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date as date_type
+from typing import TYPE_CHECKING
 
-from .client import Skola24Client
 from .const import EXCEPTION_SCOPE, EXCEPTION_URL, TIMETABLE_SCOPE, VIEWER_URL
 from .dates import assert_ymd, iso_week_from_ymd, today_stockholm
 from .students import (
@@ -19,11 +19,16 @@ from .students import (
     school_for_student,
 )
 
+if TYPE_CHECKING:
+    from .client import Skola24Client
+
 WEEKDAYS = ["", "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag"]
 
 
 @dataclass
 class SaveResult:
+    """What a saved message looks like to the caller."""
+
     child: str
     date: str
     message: str
@@ -32,6 +37,8 @@ class SaveResult:
 
 @dataclass
 class TemporaryChange:
+    """One child's message and times for one day."""
+
     child: str
     school: str
     date: str
@@ -42,6 +49,8 @@ class TemporaryChange:
 
 @dataclass
 class Lesson:
+    """One timetable lesson. day is the ISO weekday, times are HH:MM."""
+
     day: int
     weekday: str
     start: str
@@ -51,22 +60,24 @@ class Lesson:
 
 
 def lessons_on(lessons: list[Lesson], date: str) -> list[Lesson]:
-    """Lessons for one YYYY-MM-DD, from a week's lessons."""
-    weekday = datetime.strptime(date, "%Y-%m-%d").isoweekday()
+    """Return the lessons for one YYYY-MM-DD, from a week's lessons."""
+    weekday = date_type.fromisoformat(date).isoweekday()
     return [lesson for lesson in lessons if lesson.day == weekday]
 
 
 def current_lesson(
     lessons: list[Lesson], hhmm: str
 ) -> tuple[Lesson | None, Lesson | None]:
-    """The lesson running at HH:MM and the next one that starts later."""
-    now = next((l for l in lessons if l.start <= hhmm < l.end), None)
-    upcoming = next((l for l in lessons if l.start > hhmm), None)
+    """Return the lesson running at HH:MM and the next one that starts later."""
+    now = next((item for item in lessons if item.start <= hhmm < item.end), None)
+    upcoming = next((item for item in lessons if item.start > hhmm), None)
     return now, upcoming
 
 
 @dataclass
 class Timetable:
+    """One child's lessons for one ISO week."""
+
     child: str
     school: str
     week: int
@@ -76,6 +87,8 @@ class Timetable:
 
 @dataclass
 class ChildDay:
+    """Everything the integration shows for one child today."""
+
     guid: str
     name: str
     school: str
@@ -94,6 +107,7 @@ class _LoadedDay:
 
 
 async def list_children(client: Skola24Client) -> list[Child]:
+    """Return the children on the account."""
     async with client.session():
         schools, students = await _load_students(client, today_stockholm())
         return [
@@ -109,6 +123,7 @@ async def list_children(client: Skola24Client) -> list[Child]:
 async def today_overview(
     client: Skola24Client, date: str | None = None
 ) -> list[ChildDay]:
+    """Return message and times for every child on one day, default today."""
     day = date or today_stockholm()
     assert_ymd(day)
     async with client.session():
@@ -137,6 +152,7 @@ async def get_temporary_change(
     child: str,
     date: str | None = None,
 ) -> TemporaryChange:
+    """Return one child's message and times for one day, default today."""
     day = date or today_stockholm()
     assert_ymd(day)
     async with client.session():
@@ -158,6 +174,11 @@ async def set_temporary_change_message(
     message: str,
     date: str | None = None,
 ) -> SaveResult:
+    """
+    Write the day's message for one child. Empty clears it.
+
+    Any exception times already on the day are sent back unchanged.
+    """
     text = message.strip()
     day = date or today_stockholm()
     assert_ymd(day)
@@ -202,6 +223,11 @@ async def get_timetable(
     week: int | None = None,
     year: int | None = None,
 ) -> Timetable:
+    """
+    Return one child's timetable for an ISO week.
+
+    date wins over week and year. Without any of them it is this week.
+    """
     host = client.credentials.host
     if date:
         assert_ymd(date)
@@ -319,9 +345,7 @@ async def _load_students(
     ]
     if not schools:
         keys = ", ".join(preschool.keys()) if isinstance(preschool, dict) else ""
-        raise RuntimeError(
-            f"No preschool/school on this account. data keys: {keys} schools={len(schools)}"
-        )
+        raise RuntimeError(f"No preschool/school on this account. data keys: {keys}")
     groups = await client.authed_api(
         "/get/groups/per/preschools/with/students",
         {

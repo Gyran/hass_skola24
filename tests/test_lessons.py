@@ -13,7 +13,10 @@ LESSONS = [
 
 
 def test_lessons_on_picks_weekday():
-    assert [l.title for l in lessons_on(LESSONS, "2026-11-20")] == ["SV", "SO"]
+    assert [lesson.title for lesson in lessons_on(LESSONS, "2026-11-20")] == [
+        "SV",
+        "SO",
+    ]
 
 
 def test_current_and_next():

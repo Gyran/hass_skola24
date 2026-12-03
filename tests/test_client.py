@@ -7,17 +7,21 @@ import pytest
 from custom_components.skola24.auth import ApiError, AuthError, Credentials
 from custom_components.skola24.client import Skola24Client
 
+PW = "pw"
+
 LOGIN_PAGE = """
     <form>
     <input name="LoginUC$UserNameTB" value="" />
     <input name="LoginUC$PwdTB" value="" />
     <input name="LoginUC$LoginButton" value="Logga in" />
-    <select name="DomainDropDown"><option value="h" selected="selected">h</option></select>
+    <select name="DomainDropDown">
+        <option value="h" selected="selected">h</option>
+    </select>
     </form>
 """
 
 
-def _transport(password: str = "pw", api=None):
+def _transport(password: str = PW, api=None):
     def handler(request: httpx.Request) -> httpx.Response:
         if "login.aspx" in request.url.path and request.method == "GET":
             return httpx.Response(200, text=LOGIN_PAGE)
@@ -38,8 +42,8 @@ def _transport(password: str = "pw", api=None):
     return httpx.MockTransport(handler)
 
 
-def _client(tmp_path, transport, password="pw", calls=None):
-    async def run_io(target, *args):
+def _client(tmp_path, transport, password=PW, calls=None):
+    async def run_io(target, *args: object):
         if calls is not None:
             calls.append(target.__name__)
         return target(*args)
@@ -99,7 +103,7 @@ def test_dead_session_relogs_once(tmp_path):
 
 
 def test_wrong_password_is_auth_error(tmp_path):
-    client = _client(tmp_path, _transport(password="right"), password="wrong")
+    client = _client(tmp_path, _transport("right"), "wrong")
 
     async def go():
         async with client.session():
@@ -112,7 +116,7 @@ def test_wrong_password_is_auth_error(tmp_path):
 def test_api_failure_is_not_auth_error(tmp_path):
     client = _client(
         tmp_path,
-        _transport(api=lambda r: httpx.Response(500, text="boom")),
+        _transport(api=lambda _request: httpx.Response(500, text="boom")),
     )
 
     async def go():

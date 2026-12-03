@@ -1,5 +1,7 @@
 """Login form parsing and session checks. No network."""
 
+from __future__ import annotations
+
 import html
 import re
 from dataclasses import dataclass
@@ -15,26 +17,36 @@ class ApiError(Exception):
 
 @dataclass
 class Credentials:
+    """Login for one parent account on one Skola24 host."""
+
     username: str
     password: str
     host: str
 
 
 def login_url(host: str) -> str:
+    """Return the login page address for a host."""
     return f"https://{host}/Applications/Authentication/login.aspx?host={host}"
 
 
 def looks_like_login_page(page: str) -> bool:
+    """Return True when the HTML holds the login form."""
     return "LoginUC_UserNameTB" in page or "LoginUC$UserNameTB" in page
 
 
 def looks_like_login_url(url: str) -> bool:
+    """Return True when a redirect ended on the login page."""
     return (
         re.search(r"login\.aspx|/authentication/login", url, re.IGNORECASE) is not None
     )
 
 
 def parse_form_fields(page: str, host: str) -> dict[str, str]:
+    """
+    Return the login form's inputs and selects as name to value.
+
+    A select without a selected option takes the option whose label is the host.
+    """
     fields = _parse_inputs(page)
     for block in re.finditer(
         r"<select\b([^>]*)>([\s\S]*?)</select>", page, re.IGNORECASE
@@ -68,6 +80,7 @@ def parse_form_fields(page: str, host: str) -> dict[str, str]:
 
 
 def payload_looks_logged_out(data: object) -> bool:
+    """Return True for the empty answers Skola24 gives a dead session."""
     if not isinstance(data, dict):
         return False
     schools = data.get("schools")
@@ -88,6 +101,7 @@ def session_dead(
     url: str,
     parsed: dict | None,
 ) -> bool:
+    """Return True when a response says the session needs a new login."""
     if status in (401, 403):
         return True
     if looks_like_login_page(text) or looks_like_login_url(url):
@@ -97,9 +111,7 @@ def session_dead(
     err = "" if not parsed or parsed.get("error") is None else str(parsed["error"])
     if re.search(r"session|unauthorized|not logged|inlogg", err, re.IGNORECASE):
         return True
-    if parsed and payload_looks_logged_out(parsed.get("data")):
-        return True
-    return False
+    return bool(parsed and payload_looks_logged_out(parsed.get("data")))
 
 
 def _parse_inputs(page: str) -> dict[str, str]:
